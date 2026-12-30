@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PokéStock</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--text:#e8eaf0;--muted:#8b93a7;--in:#2ecc71;--out:#596178;--accent:#ffcb05;--red:#e74c3c;--blue:#3b82f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;color:var(--accent)}
+.pill{padding:3px 10px;border-radius:999px;background:#222734;color:var(--muted);font-size:13px}
+.pill.live{background:#153d2a;color:var(--in)}.pill.win{background:#3d2f10;color:var(--accent)}.pill.err{background:#3d1a1a;color:var(--red)}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{background:none;border:1px solid transparent;color:var(--muted);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:14px}
+nav button.on{background:#222734;color:var(--text)}
+main{padding:20px;max-width:1240px;margin:0 auto}
+section{display:none}section.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card.in{border-color:var(--in)}
+.card h3{margin:0 0 6px;font-size:15px;font-weight:600}
+.card .meta{color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tag{font-size:11px;padding:2px 7px;border-radius:6px;background:#222734;text-transform:uppercase;letter-spacing:.04em}
+.tag.in{background:#153d2a;color:var(--in)}.tag.out{background:#20242e;color:var(--out)}
+.tag.bestbuy{background:#3d3a10;color:#ffe97a}.tag.shop{background:#2b1a3d;color:#c99bff}
+.tag.confirmed{background:#153d2a;color:var(--in)}.tag.reported{background:#3d2f10;color:var(--accent)}.tag.unverified{background:#222734}.tag.defunct{background:#3d1a1a;color:var(--red)}
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+input,select,textarea{background:#0f1115;border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:8px;font:inherit}
+input:focus,textarea:focus{outline:none;border-color:var(--blue)}
+button.btn{background:var(--blue);color:#fff;border:0;padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit}
+button.btn.ghost{background:#222734;color:var(--text)}button.btn.danger{background:var(--red)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--muted);padding:8px 14px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--blue);color:#fff}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form .full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.form input,.form textarea,.form select{width:100%}
+.form input[type=checkbox]{width:auto;margin-right:6px;vertical-align:middle}
+textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.feed .card{display:flex;gap:12px;align-items:flex-start}.feed .when{color:var(--muted);font-size:12px;min-width:110px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:top}th{color:var(--muted);font-weight:500}
+.list-row{display:flex;gap:8px;margin-bottom:8px}.list-row input{flex:1}
+a{color:#7cb8ff;text-decoration:none}a.go{display:inline-block;margin-top:8px;padding:6px 10px;border-radius:8px;background:#0f2a4d;font-size:13px;margin-right:6px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222734;padding:10px 16px;border-radius:10px;border:1px solid var(--line);display:none;z-index:9}
+.empty{color:var(--muted);padding:30px;text-align:center}
+h2{font-size:16px;margin:22px 0 10px;color:var(--muted);font-weight:600}
+.group{margin-bottom:20px}
+@media(max-width:700px){.form{grid-template-columns:1fr}main{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>PokéStock</h1>
+  <span id="pill-demo" class="pill win" style="display:none">demo data</span>
+  <span id="pill-live" class="pill">connecting…</span>
+  <span id="pill-win" class="pill win" style="display:none"></span>
+  <span id="pill-err" class="pill err" style="display:none"></span>
+  <nav>
+    <button data-tab="board" class="on">Stock board</button>
+    <button data-tab="alerts">Alerts</button>
+    <button data-tab="patterns">Patterns</button>
+    <button data-tab="sources">Sources</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+</header>
+<main>
+
+<section id="board" class="on">
+  <div class="toolbar">
+    <div class="seg" id="seg"><button data-v="online" class="on">🟢 Online</button><button data-v="instore">🏬 In store near me</button><button data-v="all">All</button></div>
+    <input id="q" placeholder="Filter by name or store…" style="min-width:220px">
+    <select id="f-ret"><option value="">All retailers</option></select>
+    <select id="f-st"><option value="">In & out</option><option value="in">In stock only</option><option value="out">Out only</option></select>
+    <button class="btn ghost" onclick="post('/api/scan');toast('Scanning…')">Scan now</button>
+    <span id="count" class="hint"></span>
+  </div>
+  <div id="items"></div>
+</section>
+
+<section id="alerts">
+  <div class="toolbar">
+    <div class="seg" id="aseg"><button data-v="all" class="on">All</button><button data-v="online">Online</button><button data-v="instore">In store</button></div>
+    <button class="btn ghost" onclick="post('/api/test-alert').then(()=>{toast('Test alert sent');loadAlerts()})">Send test alert</button>
+  </div>
+  <div id="alert-list" class="feed"></div>
+</section>
+
+<section id="patterns">
+  <div class="card"><h3>When do your stores restock?</h3>
+  <p class="hint">Learned from this monitor's own history. Needs a couple of weeks of data. Strong patterns become automatic fast-polling windows.</p>
+  <pre id="report" style="white-space:pre-wrap;font-family:inherit;margin:0"></pre>
+  <div id="learned" style="margin-top:12px"></div></div>
+</section>
+
+<section id="sources">
+  <div class="card"><table><thead><tr><th>Source</th><th>Cadence</th><th>Last OK</th><th>Next check</th><th>Last scan</th><th>Requests</th><th>Status</th></tr></thead><tbody id="wtable"></tbody></table></div>
+</section>
+
+<section id="settings">
+  <div class="form">
+    <div class="card full"><h3>Location</h3>
+      <div class="form">
+        <div><label>ZIP code</label><input id="c-zip" maxlength="5" placeholder="5 digits"></div>
+        <div><label>Search radius (miles): <b id="rad-val">25</b></label><input type="range" id="c-radius" min="1" max="100" oninput="document.getElementById('rad-val').textContent=this.value"></div>
+      </div>
+    </div>
+    <div class="card"><h3>Phone push (optional)</h3>
+      <label>ntfy topic (free, no account: install the ntfy app, subscribe to this topic)</label><input id="c-ntfy" placeholder="pick a hard-to-guess name">
+      <label style="margin-top:8px">Discord webhook</label><input id="c-webhook" placeholder="https://discord.com/api/webhooks/…">
+      <label style="margin-top:10px"><input type="checkbox" id="c-sellout"> Also alert on sell-outs</label>
+      <label style="margin-top:6px">Alert cooldown per item (sec)</label><input type="number" id="c-cool" min="0">
+    </div>
+    <div class="card"><h3>Polling</h3>
+      <label>Normal interval (sec)</label><input type="number" id="c-idle" min="10">
+      <label>During drop windows (sec)</label><input type="number" id="c-active" min="2">
+      <label>Shops & in-store scan (sec)</label><input type="number" id="c-instore" min="60">
+      <label>Recheck items already in stock every (sec)</label><input type="number" id="c-recheck" min="30">
+      <label style="margin-top:8px"><input type="checkbox" id="c-auto"> Auto-create fast windows from learned patterns</label>
+    </div>
+    <div class="card"><h3>Keywords</h3>
+      <label>Must contain one of (comma separated)</label><input id="c-kw">
+      <label>Ignore if it contains</label><input id="c-xkw">
+    </div>
+    <div class="card"><h3>Best Buy</h3>
+      <label>API key (free at developer.bestbuy.com)</label><input id="c-bbkey">
+      <div class="hint">Leave blank to skip Best Buy.</div>
+    </div>
+    <div class="card full"><h3>Drop windows (fast polling)</h3>
+      <div id="windows"></div>
+      <button class="btn ghost" onclick="addWindow()">+ Add window</button>
+      <div class="hint">Local time. Learned patterns are added automatically.</div>
+    </div>
+    <div class="card"><h3>Local card shops</h3>
+      <div class="hint" style="margin-bottom:8px">Any Shopify store. Optional collection handle (e.g. <i>pokemon</i>) scans only that collection. Test: open <i>their-site.com/products.json</i>.</div>
+      <div id="shops"></div><button class="btn ghost" onclick="addShop()">+ Add shop</button>
+    </div>
+    <div class="full"><button class="btn" onclick="save()">Save & apply</button></div>
+  </div>
+</section>
+</main>
+<div id="toast" class="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const get=u=>fetch(u).then(r=>r.json());
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):null}).then(r=>r.json());
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
+const ago=ts=>{if(!ts)return '—';const s=(Date.now()/1000-ts);if(s<60)return Math.floor(s)+'s ago';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'};
+let cfg={},items=[],view='online',aview='all';
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.querySelectorAll('section').forEach(s=>s.classList.remove('on'));$('#'+b.dataset.tab).classList.add('on');
+ ({patterns:loadReport,settings:loadConfig,alerts:loadAlerts,sources:loadSources}[b.dataset.tab]||(()=>{}))()});
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');view=b.dataset.v;render()});
+document.querySelectorAll('#aseg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#aseg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');aview=b.dataset.v;loadAlerts()});
+
+async function loadStatus(){try{const s=await get('/api/status');const p=$('#pill-live');p.className='pill live';
+ const ok=s.workers.filter(w=>w.last_ok).length;p.textContent=`live · ${s.in_stock} in stock / ${s.items} tracked · ${ok}/${s.workers.length} sources healthy`;
+ $('#pill-demo').style.display=s.demo?'':'none';const w=$('#pill-win');if(s.window){w.style.display='';w.textContent='⚡ '+s.window+' — fast polling'}else w.style.display='none';
+ const e=$('#pill-err');const errs=s.workers.filter(w=>w.last_err);if(errs.length){e.style.display='';e.textContent=errs.map(w=>w.name+': '+w.last_err.slice(0,50)).join(' · ')}else e.style.display='none';
+}catch{const p=$('#pill-live');p.className='pill err';p.textContent='offline'}}
+
+async function loadItems(){items=await get('/api/items');const rs=[...new Set(items.map(i=>i.retailer))].sort();const sel=$('#f-ret');const cur=sel.value;sel.innerHTML='<option value="">All retailers</option>'+rs.map(r=>`<option ${r===cur?'selected':''}>${esc(r)}</option>`).join('');render()}
+const mapsUrl=(retailer,store)=>`https://www.google.com/maps/search/${encodeURIComponent(retailer+' '+(store||'')+' '+(cfg.zip||''))}`;
+function itemCard(i){const online=!i.store_id;return `<div class="card ${i.status}"><h3><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a></h3>
+ <div class="meta"><span class="tag ${i.status}">${i.status==='in'?'In stock':'Out'}</span><span class="tag ${esc(i.retailer)}">${esc(i.retailer)}</span>${online?'<span class="tag">online</span>':`<span class="tag">🏬 ${esc(i.store_name||('store '+i.store_id))}</span>`}${i.qty!=null?`<span>qty ${i.qty}</span>`:''}${i.price!=null?`<span>$${Number(i.price).toFixed(2)}</span>`:''}<span>changed ${ago(i.last_change)}</span></div>
+ <a class="go" href="${esc(i.url)}" target="_blank" rel="noopener">${online?'Open item on '+esc(i.retailer)+' →':'View item page →'}</a>${online?'':`<a class="go" href="${mapsUrl(i.retailer,i.store_name||i.store_id)}" target="_blank" rel="noopener">Directions 📍</a>`}</div>`}
+function render(){const q=$('#q').value.toLowerCase(),r=$('#f-ret').value,st=$('#f-st').value;
+ let list=items.filter(i=>(!q||(i.title+' '+(i.store_id||'')).toLowerCase().includes(q))&&(!r||i.retailer===r)&&(!st||i.status===st));
+ if(view==='online')list=list.filter(i=>!i.store_id);if(view==='instore')list=list.filter(i=>i.store_id);
+ $('#count').textContent=list.length+' items';
+ if(!list.length){$('#items').innerHTML='<div class="empty">Nothing here yet. Add a Best Buy API key or a card shop in Settings, or start with DEMO=1 to see sample data.</div>';return}
+ if(view==='instore'){const g={};list.forEach(i=>{const k=i.retailer+' · '+(i.store_name||('store '+i.store_id));(g[k]=g[k]||[]).push(i)});
+  $('#items').innerHTML=Object.entries(g).sort((a,b)=>b[1].filter(x=>x.status==='in').length-a[1].filter(x=>x.status==='in').length).map(([k,v])=>`<div class="group"><h2>${esc(k)} <span class="hint">${v.filter(x=>x.status==='in').length} in stock</span></h2><div class="grid">${v.map(itemCard).join('')}</div></div>`).join('')}
+ else $('#items').innerHTML='<div class="grid">'+list.map(itemCard).join('')+'</div>'}
+['#q','#f-ret','#f-st'].forEach(s=>$(s).addEventListener('input',render));
+
+async function loadAlerts(){let a=await get('/api/alerts');const icon={new:'🆕',online:'🟢',instore:'🏬',sellout:'🔴',test:'✅'};
+ if(aview==='online')a=a.filter(x=>x.kind==='online'||x.kind==='new');if(aview==='instore')a=a.filter(x=>x.kind==='instore');
+ $('#alert-list').innerHTML=a.length?a.map(x=>`<div class="card"><div class="when">${new Date(x.ts*1000).toLocaleString()}</div><div><b>${icon[x.kind]||'•'} ${x.kind==='instore'?'IN STORE':x.kind.toUpperCase()}</b> — <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a><div class="meta">${x.store_name?`<span>🏬 ${esc(x.store_name)}</span>`:''}${x.qty!=null?`<span>qty ${x.qty}</span>`:''}${x.price!=null?`<span>$${Number(x.price).toFixed(2)}</span>`:''}${x.note?`<span>${esc(x.note)}</span>`:''}</div></div></div>`).join(''):'<div class="empty">No alerts yet.</div>'}
+async function loadReport(){const r=await get('/api/report');$('#report').textContent=r.lines.join('\n');$('#learned').innerHTML=r.learned.length?'<b>Auto fast-polling windows:</b><ul>'+r.learned.map(w=>`<li>${esc(w.name)} — ${w.days.join(',')} ${w.start}–${w.end}</li>`).join('')+'</ul>':'<span class="hint">No strong patterns yet.</span>'}
+
+async function loadSources(){const s=await get('/api/status');const now=Date.now()/1000;
+ $('#wtable').innerHTML=s.workers.map(w=>`<tr><td>${esc(w.name)}</td><td>${w.instore?'slow (in-store)':'fast (online)'}</td><td>${ago(w.last_ok)}</td><td>${w.backoff_until?'backing off '+Math.ceil(w.backoff_until-now)+'s':'in '+w.next_in+'s'}</td><td>${w.last_ms} ms</td><td>${w.requests}</td><td>${w.last_err?`<span class="tag defunct">error</span> <span class="hint">${esc(w.last_err.slice(0,120))}</span>`:(w.last_ok?'<span class="tag confirmed">ok</span>':'<span class="tag">pending</span>')}</td></tr>`).join('')}
+
+function shopHtml(i,v){return `<div class="list-row"><input placeholder="Shop name" value="${esc(v.name)}" oninput="cfg.shops[${i}].name=this.value"><input placeholder="https://shop.example.com" value="${esc(v.url)}" oninput="cfg.shops[${i}].url=this.value"><input placeholder="collection (optional)" style="max-width:170px" value="${esc(v.collection||'')}" oninput="cfg.shops[${i}].collection=this.value"><button class="btn danger" onclick="cfg.shops.splice(${i},1);renderLists()">✕</button></div>`}
+function renderLists(){$('#shops').innerHTML=(cfg.shops||[]).map((v,i)=>shopHtml(i,v)).join('');
+ $('#windows').innerHTML=(cfg.drop_windows||[]).map((w,i)=>`<div class="list-row"><input value="${esc(w.name)}" placeholder="Name" oninput="cfg.drop_windows[${i}].name=this.value"><input value="${(w.days||[]).join(',')}" placeholder="Mon,Wed" style="max-width:150px" oninput="cfg.drop_windows[${i}].days=this.value.split(',').map(s=>s.trim()).filter(Boolean)"><input type="time" value="${w.start}" style="max-width:120px" oninput="cfg.drop_windows[${i}].start=this.value"><input type="time" value="${w.end}" style="max-width:120px" oninput="cfg.drop_windows[${i}].end=this.value"><button class="btn danger" onclick="cfg.drop_windows.splice(${i},1);renderLists()">✕</button></div>`).join('')}
+function addShop(){(cfg.shops=cfg.shops||[]).push({name:'',url:'',collection:''});renderLists()}
+function addWindow(){(cfg.drop_windows=cfg.drop_windows||[]).push({name:'',days:[],start:'09:00',end:'10:00'});renderLists()}
+async function loadConfig(){cfg=await get('/api/config');
+ $('#c-zip').value=cfg.zip||'';$('#c-radius').value=cfg.radius_miles||25;$('#rad-val').textContent=cfg.radius_miles||25;
+ $('#c-ntfy').value=cfg.ntfy_topic||'';$('#c-webhook').value=cfg.discord_webhook||'';$('#c-sellout').checked=!!cfg.alert_on_sellout;$('#c-cool').value=cfg.alert_cooldown_seconds??600;
+ $('#c-idle').value=cfg.poll.idle_seconds;$('#c-active').value=cfg.poll.active_seconds;$('#c-instore').value=cfg.poll.instore_seconds;$('#c-recheck').value=cfg.poll.instock_recheck_seconds??300;$('#c-auto').checked=cfg.auto_windows!==false;
+ $('#c-kw').value=(cfg.keywords||[]).join(', ');$('#c-xkw').value=(cfg.exclude_keywords||[]).join(', ');
+ $('#c-bbkey').value=cfg.sources.bestbuy.api_key||'';
+ renderLists()}
+const csv=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
+async function save(){cfg.zip=$('#c-zip').value.trim();cfg.radius_miles=+$('#c-radius').value;cfg.ntfy_topic=$('#c-ntfy').value.trim();cfg.discord_webhook=$('#c-webhook').value.trim();cfg.alert_on_sellout=$('#c-sellout').checked;cfg.alert_cooldown_seconds=+$('#c-cool').value;cfg.auto_windows=$('#c-auto').checked;
+ cfg.poll={idle_seconds:+$('#c-idle').value,active_seconds:+$('#c-active').value,instore_seconds:+$('#c-instore').value,instock_recheck_seconds:+$('#c-recheck').value};
+ cfg.keywords=csv($('#c-kw').value);cfg.exclude_keywords=csv($('#c-xkw').value);
+ cfg.sources.bestbuy.api_key=$('#c-bbkey').value.trim();
+ cfg.shops=(cfg.shops||[]).filter(s=>s.url);
+ const r=await fetch('/api/config',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(cfg)});
+ if(r.ok){toast('Saved. Rescanning with new settings.')}else{toast('Error: '+((await r.json()).detail||r.status))}}
+get('/api/config').then(c=>{cfg=c;loadItems()});loadStatus();setInterval(loadStatus,5000);
+setInterval(()=>{if($('#board').classList.contains('on'))loadItems();if($('#alerts').classList.contains('on'))loadAlerts();if($('#sources').classList.contains('on'))loadSources()},10000);
+</script>
+</body>
+</html>
