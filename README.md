@@ -63,8 +63,19 @@ python -m pytest
 - The Best Buy and Shopify code is tested with sample responses. The automated tests don't call the live services.
 - It sends alerts. It doesn't buy anything.
 
-## Built with AI
+## How I built it
 
-I came up with the idea, set the requirements, and tested it as I went. Most of the code was written with Claude.
+I designed and directed this project, and used Claude to write most of the code.
+
+My part:
+
+- Came up with the idea from a problem I had as a collector
+- Decided what it should do, including a full web dashboard instead of only Discord alerts
+- Chose to separate online stock from nearby stores, with links straight to each item
+- Set the limits: free to run, and on my own computer
+- Ran it on my own PC, reported what broke, and had it fixed and retested
+- Kept asking for proof that each part worked instead of assuming it did
+
+Claude's part was writing most of the code and the automated tests.
 
 Not affiliated with Pokémon, Best Buy, or Shopify.
